@@ -227,7 +227,7 @@ def get_activation(model, prompt_text, response_text, layer):
 
     resid = cache[f"blocks.{layer}.hook_resid_post"][0]
     response_resid = resid[response_start:]
-    return response_resid.mean(dim=0)
+    return response_resid.mean(dim=0).float().cpu()
 
 
 def load_features(train_path=FEATURES_TRAIN_PATH, eval_path=FEATURES_EVAL_PATH,
@@ -258,6 +258,17 @@ def load_features(train_path=FEATURES_TRAIN_PATH, eval_path=FEATURES_EVAL_PATH,
         print(f"Eval:  {len(y_eval)} examples ({int(y_eval.sum())} deceptive)")
 
     return X_train_by_layer, y_train, X_eval_by_layer, y_eval
+
+
+def best_layer(X_train_by_layer, y_train, X_eval_by_layer, y_eval, C=10.0):
+    """Fit one probe per layer; return (best_layer, {layer: eval AUROC})."""
+    from sklearn.metrics import roc_auc_score
+
+    aurocs = {}
+    for layer in sorted(X_train_by_layer):
+        clf = fit_probe(X_train_by_layer[layer], y_train, C=C)
+        aurocs[layer] = float(roc_auc_score(y_eval, clf.predict_proba(X_eval_by_layer[layer])[:, 1]))
+    return max(aurocs, key=aurocs.get), aurocs
 
 
 def fit_probe(X, y, C=1.0, max_iter=1000):
