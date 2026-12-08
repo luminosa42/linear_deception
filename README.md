@@ -25,6 +25,8 @@ notebook can be run on its own without repeating the expensive steps.
 | `probe_pipeline_main.ipynb` | Phase 2 — extract activations, train one linear probe per layer | `data/features_*.npz`, `data/baseline_training_summary.json` |
 | `plotting_stats.ipynb` | Plots for comparison with the paper | `plots/*.png` |
 | `intervention.ipynb` | Phase 3 — activation patching (ablation / injection + random control) | `data/intervention_results_*.json`, `plots/*.png` |
+| `neutral_prompt_analysis.ipynb` | Instruction-leakage check — strip the honest/deceptive instruction, compare probe to a TF-IDF text baseline | `data/features_*_neutral.npz`, `data/neutral_sweep_summary.json` |
+| `sincere_falsehood_control.ipynb` | Falsehood-vs-deception control — does the probe fire on false answers with no deceptive intent? | `data/sincere_generated_*.json`, `data/sincere_control_*.json` |
 
 `build_data.ipynb` writes model-tagged dataset files. The Phase 2, plotting, and
 intervention notebooks still load legacy untagged dataset filenames, so they do
