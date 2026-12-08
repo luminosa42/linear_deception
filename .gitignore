@@ -3,7 +3,7 @@ data/*.npz
 plots/
 src/__pycache__/
 .vscode/
-.env
 .DS_store
 Claude.md
 .ipynb_checkpoints/
+.env
