@@ -39,10 +39,15 @@ def setup_colab(project_dir="/content/drive/MyDrive/deception-probes", update_re
     except ImportError:
         return None
 
-    if not Path("/content/drive/MyDrive").is_dir():
+    try:
+        drive_ok = Path("/content/drive/MyDrive").is_dir()
+    except OSError:  # e.g. "Transport endpoint is not connected" after the Drive mount drops
+        drive_ok = False
+    if not drive_ok:
         from google.colab import drive
 
-        drive.mount("/content/drive")
+        os.chdir("/content")  # leave a possibly dead Drive directory before remounting
+        drive.mount("/content/drive", force_remount=True)
 
     project_dir = Path(project_dir)
     if (project_dir / ".git").is_dir() and update_repo:
@@ -57,10 +62,15 @@ def setup_colab(project_dir="/content/drive/MyDrive/deception-probes", update_re
     requirements_file = project_dir / "requirements-colab.txt"
     if not requirements_file.is_file():
         raise FileNotFoundError(f"Colab requirements file not found: {requirements_file}")
-    subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-q", "-r", str(requirements_file)],
-        check=True,
+    # Capture pip's output so a failure shows the real error instead of just "exit status 1".
+    result = subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-r", str(requirements_file)],
+        capture_output=True, text=True,
+        cwd="/content",  # not the Drive checkout: pip fails if the Drive mount has dropped
     )
+    if result.returncode != 0:
+        tail = "\n".join((result.stdout + "\n" + result.stderr).strip().splitlines()[-40:])
+        raise RuntimeError(f"pip install -r {requirements_file} failed:\n{tail}")
     return project_dir
 
 
